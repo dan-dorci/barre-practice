@@ -2,6 +2,7 @@ import { html, render, useState, useRef, useEffect } from './ui.js';
 import { loadSettings, saveSettings, normalize } from './settings.js';
 import { createSession } from './engine.js';
 import { freshAudioContext, closeAudio, unlockSpeech, speak, keepAwake } from './platform.js';
+import { packFor, loadPack, clipPlayer } from './clips.js';
 import { Setup } from './views/Setup.js';
 import { Practice } from './views/Practice.js';
 
@@ -24,6 +25,7 @@ function App() {
     keepAwake(true);
     session.current = createSession({
       ctx, settings, speak,
+      playClip: clipPlayer(ctx, packFor(settings.voice)),
       onChange: (v) => { setView(v); if (v.done) keepAwake(false); },
     });
     setView(session.current.view());
@@ -40,6 +42,8 @@ function App() {
   };
 
   useEffect(() => () => session.current?.stop(), []);
+  // Preload the chosen voice pack so it's decoded before Start is tapped.
+  useEffect(() => { loadPack(packFor(settings.voice)); }, [settings.voice]);
 
   return view
     ? html`<${Practice} view=${view} settings=${settings} onStop=${stop} onAgain=${start} />`

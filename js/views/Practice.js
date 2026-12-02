@@ -1,5 +1,12 @@
 import { html } from '../ui.js';
 
+// "F♯m": root, with a smaller "m" for minor; Roman numeral underneath in Key mode.
+function Chord({ chord, numerals }) {
+  if (!chord) return null;
+  return html`<span class="chord">${chord.root}${chord.minor && html`<span class="q">m</span>`}</span>${
+    numerals && chord.numeral && html`<span class="numeral">${chord.numeral}</span>`}`;
+}
+
 function BeatDots({ beats, beat, callBeat }) {
   return html`
     <div class="dots">
@@ -12,6 +19,7 @@ function BeatDots({ beats, beat, callBeat }) {
 }
 
 export function Practice({ view, settings, onStop, onAgain }) {
+  const numerals = settings.mode === 'key';
   if (view.done) {
     return html`
       <div class="screen practice done">
@@ -29,10 +37,10 @@ export function Practice({ view, settings, onStop, onAgain }) {
         ${countIn ? 'Get ready' : `Bar ${view.bar} of ${view.playBars}`}
       </div>
       <div class="now-label">${view.now ? 'Now' : ' '}</div>
-      <div class="now">${view.now || (countIn ? '–' : '')}</div>
+      <div class="now">${view.now ? html`<${Chord} chord=${view.now} numerals=${numerals} />` : (countIn ? '–' : '')}</div>
       <div class=${view.next ? 'next show' : 'next'}>
         <span class="next-label">Next</span>
-        <span class="next-note" key=${view.next + ':' + view.bar}>${view.next || ''}</span>
+        <span class="next-note" key=${view.bar}><${Chord} chord=${view.next} numerals=${numerals} /></span>
       </div>
       ${lastBar && html`<div class="last">Last bar</div>`}
       <${BeatDots} beats=${settings.beats} beat=${view.beat} callBeat=${settings.callBeat} />

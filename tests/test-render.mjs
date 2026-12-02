@@ -26,6 +26,11 @@ window.speechSynthesis = {
   cancel() {}, getVoices: () => VOICES, addEventListener() {}, removeEventListener() {},
 };
 
+// Voice packs: serve any file as dummy bytes; "decode" to a stub buffer.
+global.fetch = async () => new Response(new ArrayBuffer(16));
+window.OfflineAudioContext = class { decodeAudioData(b, ok) { const buf = { duration: 30 }; ok?.(buf); return Promise.resolve(buf); } };
+const { PACKS } = await import('../js/voicepacks.js');
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let pass = 0, fail = 0;
 const assert = (cond, msg) => { if (cond) pass++; else { fail++; console.error('FAIL:', msg); } };
@@ -62,7 +67,9 @@ assert(JSON.parse(localStorage.getItem('barre-practice-settings')).seconds === 6
 // Voice picker: English voices only, choice saved, Test speaks with it
 const select = document.querySelector('.voice-select');
 const names = [...select.options].map((o) => o.textContent);
-assert(names.join() === 'Default,Jester,Samantha', `English voices listed (got ${names})`);
+assert(names.slice(0, PACKS.length).join() === PACKS.map((p) => p.name).join(), 'recorded voices listed first');
+assert(select.value === `pack:${PACKS[0]?.id}`, 'a recorded voice is the default');
+assert(names.slice(PACKS.length).join() === 'iPhone default,Jester,Samantha', `English iPhone voices listed (got ${names})`);
 select.value = 'jester';
 select.dispatchEvent(new window.Event('change', { bubbles: true }));
 await sleep(20);
@@ -99,6 +106,35 @@ assert(ctx.clicks.length > clicksBefore, 'second run clicks');
 assert(/^[A-G]$/.test(document.querySelector('.next-note')?.textContent), 'second run shows the next chord');
 assert(spoken.length === 1, 'second run speaks');
 await tap('Stop');
+
+// Recorded voice: clip scheduled exactly on the call beat, no phone speech
+select.value = `pack:${PACKS[0].id}`;
+select.dispatchEvent(new window.Event('change', { bubbles: true }));
+await sleep(30);
+spoken.length = 0;
+await tap('Start');
+await advance(1.2);
+const beat2 = ctx.clicks[1].t;
+assert(ctx.clips?.length === 1 && ctx.clips[0].t === beat2, 'clip starts exactly on beat 2');
+const shown = document.querySelector('.next-note').textContent;
+const seg = PACKS[0].clips[shown];
+assert(seg && ctx.clips[0].offset === seg[0], 'clip for the shown chord is the one played');
+assert(spoken.length === 0, 'no phone speech when a recorded clip plays');
+await tap('Stop');
+
+// Key mode: progression in order, with numerals
+await tap('Key');
+const keySel = document.querySelector('[aria-label="Key"]');
+keySel.value = 'E'; keySel.dispatchEvent(new window.Event('change', { bubbles: true }));
+const progSel = document.querySelector('[aria-label="Progression"]');
+progSel.value = 'pop'; progSel.dispatchEvent(new window.Event('change', { bubbles: true }));
+await sleep(30);
+await tap('Start');
+const nowSeq = [];
+for (let i = 0; i < 5; i++) { await advance(i ? 4 : 4.3); nowSeq.push(document.querySelector('.now').textContent); }
+assert(nowSeq.join(' ') === 'EI BV C♯mvi AIV EI', `I–V–vi–IV in E with numerals (got ${nowSeq.join(' ')})`);
+await tap('Stop');
+await tap('Random');
 
 // Full session to the end screen
 await tap('Start');

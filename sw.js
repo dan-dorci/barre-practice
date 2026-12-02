@@ -1,7 +1,7 @@
 // Precache-all, cache-first service worker. Bump CACHE on every deploy —
 // that's the entire update mechanism (new SW installs, old cache is dropped,
 // change is live on the next launch).
-const CACHE = 'barre-practice-v2';
+const CACHE = 'barre-practice-v3';
 
 const ASSETS = [
   './',
@@ -12,11 +12,15 @@ const ASSETS = [
   './js/app.js',
   './js/ui.js',
   './js/plan.js',
+  './js/theory.js',
+  './js/clips.js',
+  './js/voicepacks.js',
   './js/settings.js',
   './js/engine.js',
   './js/platform.js',
   './js/views/Setup.js',
   './js/views/Practice.js',
+  // VOICE FILES (keep in sync with js/voicepacks.js)
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',

@@ -1,29 +1,5 @@
-// Pure session logic: which notes can come up, how long a bar is, and what
-// happens on each beat. No browser APIs here, so it's trivially testable.
-
-export const NATURALS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
-// Flats/sharps spelled the way guitarists usually name barre chords.
-export const ACCIDENTALS = ['B♭', 'C♯', 'E♭', 'F♯', 'A♭'];
-
-// 'gee' rather than 'jee': the latter came out sounding like C on iPhone.
-const LETTER_SOUND = { A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'eff', G: 'gee' };
-
-// Text for the speech engine. Spelled phonetically because a bare "A" is
-// often read as the article ("uh").
-export function spoken(note) {
-  const acc = note.slice(1);
-  return LETTER_SOUND[note[0]] + (acc === '♯' ? ' sharp' : acc === '♭' ? ' flat' : '');
-}
-
-export function notePool({ accidentals }) {
-  return accidentals ? [...NATURALS, ...ACCIDENTALS] : [...NATURALS];
-}
-
-// Random note from the pool, never the same as the previous one.
-export function pickNext(pool, prev, rand = Math.random) {
-  const options = pool.length > 1 ? pool.filter((n) => n !== prev) : pool;
-  return options[Math.floor(rand() * options.length)];
-}
+// Pure session timing: how long a bar is and what happens on each beat.
+// (Which chords come up lives in theory.js.) No browser APIs here, so it's trivially testable.
 
 export const formatDuration = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 

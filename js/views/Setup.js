@@ -1,7 +1,9 @@
 import { html, useState, useEffect } from '../ui.js';
 import { LIMITS, TIME_SIGS, SECONDS_STEP } from '../settings.js';
-import { leadSeconds, formatDuration, spoken } from '../plan.js';
-import { listVoices, onVoicesChanged, speak } from '../platform.js';
+import { leadSeconds, formatDuration } from '../plan.js';
+import { KEYS, PROGRESSIONS, spoken } from '../theory.js';
+import { listVoices, onVoicesChanged, speak, previewContext } from '../platform.js';
+import { PACKS, packFor, packValue, previewPack } from '../clips.js';
 
 function Stepper({ label, value, display, unit, onChange, steps, children }) {
   return html`
@@ -19,7 +21,7 @@ function Stepper({ label, value, display, unit, onChange, steps, children }) {
 function Segmented({ label, hint, options, value, onChange }) {
   return html`
     <div class="field">
-      <div class="field-label">${label}</div>
+      ${label && html`<div class="field-label">${label}</div>`}
       <div class="segmented">
         ${options.map(([v, text]) => html`
           <button class=${v === value ? 'seg on' : 'seg'} onClick=${() => onChange(v)}>${text}</button>`)}
@@ -36,17 +38,43 @@ function useVoices() {
 
 function VoicePicker({ value, onChange }) {
   const voices = useVoices();
-  const test = () => speak(['C', 'G', 'E'].map(spoken).join(', '), value);
+  const sample = [{ root: 'C', minor: false }, { root: 'G', minor: false }, { root: 'F♯', minor: true }];
+  const test = () => {
+    const pack = packFor(value);
+    if (pack) previewPack(previewContext(), pack, sample);
+    else speak(sample.map(spoken).join(', '), value);
+  };
   return html`
     <div class="field">
       <div class="field-label">Voice</div>
       <div class="voice-row">
         <select class="voice-select" aria-label="Voice" value=${value}
           onChange=${(e) => onChange(e.target.value)}>
-          <option value="">Default</option>
-          ${voices.map((v) => html`<option value=${v.voiceURI}>${v.name}</option>`)}
+          <optgroup label="Recorded voices">
+            ${PACKS.map((p) => html`<option value=${packValue(p)}>${p.name}</option>`)}
+          </optgroup>
+          <optgroup label="iPhone voices">
+            <option value="system">iPhone default</option>
+            ${voices.map((v) => html`<option value=${v.voiceURI}>${v.name}</option>`)}
+          </optgroup>
         </select>
         <button class="step" onClick=${test}>Test</button>
+      </div>
+    </div>`;
+}
+
+function KeyPicker({ settings, update }) {
+  return html`
+    <div class="field">
+      <div class="voice-row">
+        <select class="voice-select key-select" aria-label="Key" value=${settings.key}
+          onChange=${(e) => update({ key: e.target.value })}>
+          ${KEYS.map((k) => html`<option value=${k}>${k} major</option>`)}
+        </select>
+        <select class="voice-select" aria-label="Progression" value=${settings.progression}
+          onChange=${(e) => update({ progression: e.target.value })}>
+          ${PROGRESSIONS.map((p) => html`<option value=${p.id}>${p.name}</option>`)}
+        </select>
       </div>
     </div>`;
 }
@@ -79,9 +107,15 @@ export function Setup({ settings, update, onStart }) {
         steps=${[-SECONDS_STEP, SECONDS_STEP]}
         onChange=${(seconds) => update({ seconds })} />
 
-      <${Segmented} label="Chords (major)" value=${s.accidentals}
-        options=${[[false, 'A–G'], [true, 'A–G + ♯/♭']]}
-        onChange=${(accidentals) => update({ accidentals })} />
+      <${Segmented} label="Chords" value=${s.mode}
+        options=${[['random', 'Random'], ['minors', '+ Minors'], ['key', 'Key']]}
+        onChange=${(mode) => update({ mode })} />
+
+      ${s.mode === 'key'
+        ? html`<${KeyPicker} settings=${s} update=${update} />`
+        : html`<${Segmented} value=${s.accidentals}
+            options=${[[false, 'A–G'], [true, 'A–G + ♯/♭']]}
+            onChange=${(accidentals) => update({ accidentals })} />`}
 
       <${VoicePicker} value=${s.voice} onChange=${(voice) => update({ voice })} />
 

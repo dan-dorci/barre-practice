@@ -17,6 +17,15 @@ export function freshAudioContext() {
   return ctx;
 }
 
+// Separate context for the setup screen's Test button, so it doesn't
+// disturb the session's context. Must be first created inside a tap.
+let preview = null;
+export function previewContext() {
+  if (!preview) preview = new (window.AudioContext || window.webkitAudioContext)();
+  preview.resume?.();
+  return preview;
+}
+
 export function closeAudio() {
   if (!ctx) return;
   const old = ctx;

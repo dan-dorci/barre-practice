@@ -7,6 +7,10 @@ export class FakeAudioContext {
   constructor() { this.currentTime = 0; this.state = 'running'; this.destination = node(); this.clicks = []; }
   resume() { return Promise.resolve(); }
   close() { this.state = 'closed'; return Promise.resolve(); }
+  createBufferSource() {
+    const ctx = this;
+    return { ...node(), buffer: null, start(t, offset, dur) { (ctx.clips ||= []).push({ t, offset, dur }); }, stop() {} };
+  }
   createGain() { return { ...node(), gain: param() }; }
   createOscillator() {
     const ctx = this;

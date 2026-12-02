@@ -4,7 +4,8 @@
 //
 // Dependencies are injected so tests can drive it with a fake clock.
 
-import { beatInfo, beatSeconds, pickNext, notePool, playBarCount, spoken } from './plan.js';
+import { beatInfo, beatSeconds, playBarCount } from './plan.js';
+import { chordSource, spoken } from './theory.js';
 
 const LOOKAHEAD = 0.12;    // schedule audio this far ahead (s)
 const TICK_MS = 25;        // scheduler wake-up interval
@@ -20,11 +21,14 @@ const defaultTimers = {
 
 export function createSession({
   ctx, settings, speak, onChange,
+  // Optional: plays a pre-recorded clip for a chord at an exact audio time.
+  // Returns false if it can't (clip missing / not loaded) → fall back to speak.
+  playClip = null,
   rand = Math.random,
   timers = defaultTimers,
 }) {
   const { bpm, beats, callBeat } = settings;
-  const pool = notePool(settings);
+  const nextChord = chordSource(settings, rand);
   const spb = beatSeconds(bpm);
   const playBars = playBarCount(settings.seconds, bpm, beats);
 
@@ -36,7 +40,6 @@ export function createSession({
 
   let bar = 0, beat = 1;
   let nextTime = ctx.currentTime + START_DELAY;
-  let lastCalled = null;
   let scheduling = true;
   const queue = [];
 
@@ -63,8 +66,10 @@ export function createSession({
       click(nextTime, info.accent);
       queue.push({ time: nextTime, type: 'beat', bar, beat, start: info.start });
       if (info.call) {
-        lastCalled = pickNext(pool, lastCalled, rand);
-        queue.push({ time: nextTime, type: 'call', note: lastCalled });
+        const chord = nextChord();
+        // Clips go on the audio clock with the clicks, so they land exactly on the beat.
+        const clipped = !!playClip?.(chord, nextTime, out);
+        queue.push({ time: nextTime, type: 'call', chord, speak: !clipped });
       }
       nextTime += spb;
       if (++beat > beats) { beat = 1; bar++; }
@@ -81,8 +86,8 @@ export function createSession({
         view.chordsPlayed = ev.bar;
       }
     } else if (ev.type === 'call') {
-      view.next = ev.note;
-      speak(spoken(ev.note), settings.voice);
+      view.next = ev.chord;
+      if (ev.speak) speak(spoken(ev.chord), settings.voice);
     } else if (ev.type === 'end') {
       view.done = true;
       view.now = view.next = null;
