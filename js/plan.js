@@ -5,7 +5,8 @@ export const NATURALS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 // Flats/sharps spelled the way guitarists usually name barre chords.
 export const ACCIDENTALS = ['B♭', 'C♯', 'E♭', 'F♯', 'A♭'];
 
-const LETTER_SOUND = { A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'eff', G: 'jee' };
+// 'gee' rather than 'jee': the latter came out sounding like C on iPhone.
+const LETTER_SOUND = { A: 'ay', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'eff', G: 'gee' };
 
 // Text for the speech engine. Spelled phonetically because a bare "A" is
 // often read as the article ("uh").
@@ -24,12 +25,14 @@ export function pickNext(pool, prev, rand = Math.random) {
   return options[Math.floor(rand() * options.length)];
 }
 
+export const formatDuration = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
 export const beatSeconds = (bpm) => 60 / bpm;
 export const barSeconds = (bpm, beats) => beatSeconds(bpm) * beats;
 
 // Number of bars you actually play (the count-in bar is extra).
-export function playBarCount(minutes, bpm, beats) {
-  return Math.max(1, Math.round((minutes * 60) / barSeconds(bpm, beats)));
+export function playBarCount(seconds, bpm, beats) {
+  return Math.max(1, Math.round(seconds / barSeconds(bpm, beats)));
 }
 
 // Seconds of warning between hearing the call and playing the chord.

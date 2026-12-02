@@ -6,6 +6,7 @@ const node = () => ({ connect(n) { return n; }, disconnect() {} });
 export class FakeAudioContext {
   constructor() { this.currentTime = 0; this.state = 'running'; this.destination = node(); this.clicks = []; }
   resume() { return Promise.resolve(); }
+  close() { this.state = 'closed'; return Promise.resolve(); }
   createGain() { return { ...node(), gain: param() }; }
   createOscillator() {
     const ctx = this;

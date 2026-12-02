@@ -1,14 +1,15 @@
-import { html } from '../ui.js';
-import { LIMITS, TIME_SIGS } from '../settings.js';
-import { leadSeconds, notePool } from '../plan.js';
+import { html, useState, useEffect } from '../ui.js';
+import { LIMITS, TIME_SIGS, SECONDS_STEP } from '../settings.js';
+import { leadSeconds, formatDuration, spoken } from '../plan.js';
+import { listVoices, onVoicesChanged, speak } from '../platform.js';
 
-function Stepper({ label, value, unit, onChange, steps, children }) {
+function Stepper({ label, value, display, unit, onChange, steps, children }) {
   return html`
     <div class="field">
       <div class="field-label">${label}</div>
       <div class="stepper">
         ${steps.map((d) => d < 0 && html`<button class="step" aria-label=${`${label} ${d}`} onClick=${() => onChange(value + d)}>${d}</button>`)}
-        <div class="stepper-value"><span class="big">${value}</span> <span class="unit">${unit}</span></div>
+        <div class="stepper-value"><span class="big">${display ?? value}</span>${unit && html` <span class="unit">${unit}</span>`}</div>
         ${steps.map((d) => d > 0 && html`<button class="step" aria-label=${`${label} +${d}`} onClick=${() => onChange(value + d)}>+${d}</button>`)}
       </div>
       ${children}
@@ -24,6 +25,29 @@ function Segmented({ label, hint, options, value, onChange }) {
           <button class=${v === value ? 'seg on' : 'seg'} onClick=${() => onChange(v)}>${text}</button>`)}
       </div>
       ${hint && html`<div class="hint">${hint}</div>`}
+    </div>`;
+}
+
+function useVoices() {
+  const [voices, setVoices] = useState(listVoices);
+  useEffect(() => onVoicesChanged(() => setVoices(listVoices())), []);
+  return voices;
+}
+
+function VoicePicker({ value, onChange }) {
+  const voices = useVoices();
+  const test = () => speak(['C', 'G', 'E'].map(spoken).join(', '), value);
+  return html`
+    <div class="field">
+      <div class="field-label">Voice</div>
+      <div class="voice-row">
+        <select class="voice-select" aria-label="Voice" value=${value}
+          onChange=${(e) => onChange(e.target.value)}>
+          <option value="">Default</option>
+          ${voices.map((v) => html`<option value=${v.voiceURI}>${v.name}</option>`)}
+        </select>
+        <button class="step" onClick=${test}>Test</button>
+      </div>
     </div>`;
 }
 
@@ -51,13 +75,15 @@ export function Setup({ settings, update, onStart }) {
         hint=${`${lead.toFixed(1)}s of warning before the change`}
         onChange=${(callBeat) => update({ callBeat })} />
 
-      <${Stepper} label="Session length" value=${s.minutes} unit="min" steps=${[-1, 1]}
-        onChange=${(minutes) => update({ minutes })} />
+      <${Stepper} label="Session length" value=${s.seconds} display=${formatDuration(s.seconds)}
+        steps=${[-SECONDS_STEP, SECONDS_STEP]}
+        onChange=${(seconds) => update({ seconds })} />
 
       <${Segmented} label="Chords (major)" value=${s.accidentals}
         options=${[[false, 'A–G'], [true, 'A–G + ♯/♭']]}
-        hint=${notePool(s).join('  ')}
         onChange=${(accidentals) => update({ accidentals })} />
+
+      <${VoicePicker} value=${s.voice} onChange=${(voice) => update({ voice })} />
 
       <button class="start" onClick=${onStart}>Start</button>
     </div>`;

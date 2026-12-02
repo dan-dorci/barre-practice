@@ -26,7 +26,7 @@ export function createSession({
   const { bpm, beats, callBeat } = settings;
   const pool = notePool(settings);
   const spb = beatSeconds(bpm);
-  const playBars = playBarCount(settings.minutes, bpm, beats);
+  const playBars = playBarCount(settings.seconds, bpm, beats);
 
   // What the UI renders.
   const view = { bar: 0, beat: 0, playBars, now: null, next: null, done: false, chordsPlayed: 0 };
@@ -82,7 +82,7 @@ export function createSession({
       }
     } else if (ev.type === 'call') {
       view.next = ev.note;
-      speak(spoken(ev.note));
+      speak(spoken(ev.note), settings.voice);
     } else if (ev.type === 'end') {
       view.done = true;
       view.now = view.next = null;

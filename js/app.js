@@ -1,7 +1,7 @@
 import { html, render, useState, useRef, useEffect } from './ui.js';
 import { loadSettings, saveSettings, normalize } from './settings.js';
 import { createSession } from './engine.js';
-import { getAudioContext, unlockSpeech, speak, keepAwake } from './platform.js';
+import { freshAudioContext, closeAudio, unlockSpeech, speak, keepAwake } from './platform.js';
 import { Setup } from './views/Setup.js';
 import { Practice } from './views/Practice.js';
 
@@ -18,10 +18,10 @@ function App() {
 
   // Must run inside the Start tap: unlocks audio + speech on iOS.
   const start = () => {
-    const ctx = getAudioContext();
+    session.current?.stop();
+    const ctx = freshAudioContext();
     unlockSpeech();
     keepAwake(true);
-    session.current?.stop();
     session.current = createSession({
       ctx, settings, speak,
       onChange: (v) => { setView(v); if (v.done) keepAwake(false); },
@@ -34,6 +34,7 @@ function App() {
     session.current?.stop();
     session.current = null;
     window.speechSynthesis?.cancel();
+    closeAudio();
     keepAwake(false);
     setView(null);
   };

@@ -3,15 +3,44 @@
 
 let ctx = null;
 
-export function getAudioContext() {
+// A brand-new AudioContext for every session. Reusing one across Stop/Start
+// left iOS with a context whose clock never advanced on the second run (the
+// audio session gets torn down when speech is cancelled), so nothing played.
+export function freshAudioContext() {
   // Let audio play even with the ring/silent switch on (Safari 16.4+).
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* ignore */ }
-  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state !== 'running') ctx.resume();
+  closeAudio();
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  ctx.resume?.();
+  // Phone calls, Siri etc. interrupt the context; pick back up afterwards.
+  ctx.onstatechange = () => { if (ctx && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume?.(); };
   return ctx;
 }
 
+export function closeAudio() {
+  if (!ctx) return;
+  const old = ctx;
+  ctx = null;
+  old.onstatechange = null;
+  try { old.close?.()?.catch?.(() => {}); } catch { /* ignore */ }
+}
+
 const synth = () => window.speechSynthesis;
+
+// English voices the device offers, default first. iOS often lists novelty
+// voices (Bubbles, Jester, Zarvox…) and any voices downloaded in Settings.
+export function listVoices() {
+  if (!synth()) return [];
+  return synth().getVoices()
+    .filter((v) => /^en([-_]|$)/i.test(v.lang))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function onVoicesChanged(fn) {
+  if (!synth()) return () => {};
+  synth().addEventListener?.('voiceschanged', fn);
+  return () => synth().removeEventListener?.('voiceschanged', fn);
+}
 
 // iOS only lets speech start from a gesture the first time; a silent
 // utterance during the Start tap unlocks it for the rest of the session.
@@ -22,12 +51,13 @@ export function unlockSpeech() {
   synth().speak(u);
 }
 
-export function speak(text) {
+export function speak(text, voiceURI = '') {
   if (!synth()) return;
   synth().cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-US';
-  u.rate = 1.1;
+  const voice = voiceURI && synth().getVoices().find((v) => v.voiceURI === voiceURI);
+  if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-US';
+  u.rate = 1.0;
   synth().speak(u);
 }
 

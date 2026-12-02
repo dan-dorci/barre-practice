@@ -50,7 +50,7 @@ button:active { opacity: 0.7; }
 
 /* ---------- setup ---------- */
 .title { font-size: 26px; margin: 4px 0 12px; }
-.field { margin-bottom: 16px; }
+.field { margin-bottom: 14px; }
 .field-label {
   font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em;
   color: var(--text-dim); margin-bottom: 8px;
@@ -62,6 +62,15 @@ button:active { opacity: 0.7; }
 .stepper-value { flex: 1; text-align: center; }
 .stepper-value .big { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stepper-value .unit { color: var(--text-dim); }
+
+.voice-row { display: flex; gap: 8px; }
+.voice-select {
+  flex: 1; min-width: 0; min-height: 44px;
+  font: inherit; font-size: 16px; /* 16px+ stops iOS zoom-on-focus */
+  color: var(--text); background: var(--surface-2);
+  border: none; border-radius: 10px; padding: 0 12px;
+  -webkit-appearance: none; appearance: none;
+}
 
 .bpm-slider { width: 100%; margin: 8px 0 0; accent-color: var(--accent); height: 32px; }
 
