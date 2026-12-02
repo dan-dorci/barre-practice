@@ -15,7 +15,7 @@ export const DEFAULTS = {
   progression: 'pop',
   // 'pack:<id>' = recorded voice pack; 'system' = iPhone default voice;
   // anything else = a speechSynthesis voiceURI.
-  voice: 'pack:af_heart',
+  voice: 'pack:am_fenrir',
 };
 
 export const LIMITS = { bpm: [30, 240], seconds: [10, 3600] }

@@ -11,11 +11,13 @@ function App() {
   const [view, setView] = useState(null); // null = setup screen
   const session = useRef(null);
 
-  const update = (patch) => {
-    const next = normalize({ ...settings, ...patch });
-    setSettings(next);
+  // Functional update: two quick changes must both stick (a stale closure
+  // made the second change overwrite the first).
+  const update = (patch) => setSettings((prev) => {
+    const next = normalize({ ...prev, ...patch });
     saveSettings(next);
-  };
+    return next;
+  });
 
   // Must run inside the Start tap: unlocks audio + speech on iOS.
   const start = () => {

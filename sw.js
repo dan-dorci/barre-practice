@@ -20,7 +20,10 @@ const ASSETS = [
   './js/platform.js',
   './js/views/Setup.js',
   './js/views/Practice.js',
-  // VOICE FILES (keep in sync with js/voicepacks.js)
+  // Voice packs (keep in sync with js/voicepacks.js)
+  './voices/am_fenrir.mp3',
+  './voices/af_heart.mp3',
+  './voices/am_fenrir_robot.mp3',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
