@@ -1,0 +1,12 @@
+{
+  "name": "barre-practice",
+  "private": true,
+  "type": "module",
+  "description": "Offline barre-chord practice PWA: metronome + random called chords",
+  "scripts": {
+    "test": "node tests/test-plan.mjs && node tests/test-render.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.0"
+  }
+}
